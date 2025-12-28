@@ -1,4 +1,5 @@
 use clap::Parser;
+mod screenshot;
 
 #[derive(Parser)]
 struct Args {
@@ -9,4 +10,5 @@ struct Args {
 fn main() {
     let args = Args::parse();
     println!("Message: {}", args.task);
+    screenshot::capture_and_save_screenshots();
 }
