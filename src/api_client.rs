@@ -53,7 +53,7 @@ struct PartResponse {
 
 pub async fn send_screenshot(based64_img: String, task: String) -> String {
     let prompt = format!(
-        r#"You are a computer control agent. You look at screenshots and decide what action to take.
+        r#"You are a computer control agent. You look at screenshots and decide what action to take. Once the task is done, return the done output.
 
           TASK: {}
 

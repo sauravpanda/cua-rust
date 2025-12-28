@@ -3,19 +3,30 @@ use crate::api_client;
 use crate::executor;
 use crate::image_processing;
 use crate::screenshot;
+use std::fs;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 pub async fn run(task: String, max_steps: u32) {
     println!("Starting agent with task: {}", task);
-
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let debug_dir = format!("debug_{}", timestamp);
+    fs::create_dir_all(&debug_dir).unwrap();
+    print!("Debug folder: {}", debug_dir);
     for step in 1..=max_steps {
         println!("\n--- Step {} ---", step);
 
-        let img = screenshot::capture();
-        let (b64, orig_width, orig_height, new_width, new_height) =
-            image_processing::encode_to_base64(img);
+        let (img, logical_width, logical_height) = screenshot::capture();
+        // Keep a copy of the original image for debugging
+        let debug_img = img.clone();
+        let (b64, _, _) = image_processing::encode_to_base64(img, logical_width, logical_height);
 
         let response = api_client::send_screenshot(b64, task.clone()).await;
         println!("Gemini says: {}", response);
+
+        let debug_path = format!("{}/step_{}.png", debug_dir, step);
 
         let action = actions::parse_action(&response).unwrap();
 
@@ -23,9 +34,16 @@ pub async fn run(task: String, max_steps: u32) {
             break;
         }
 
-        executor::execute(action, orig_width, orig_height, new_width, new_height);
+        let (click_x, click_y) = match &action {
+            actions::Action::Click { x, y } => (Some(*x), Some(*y)),
+            _ => (None, None),
+        };
 
-        std::thread::sleep(std::time::Duration::from_millis(500));
+        image_processing::save_debug_image(&debug_img, &debug_path, click_x, click_y);
+
+        executor::execute(action);
+
+        std::thread::sleep(std::time::Duration::from_millis(5000));
     }
 
     println!("Agent finished (max steps reached)");
