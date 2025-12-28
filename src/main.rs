@@ -1,5 +1,8 @@
 use clap::Parser;
+mod actions;
+mod agent;
 mod api_client;
+mod executor;
 mod image_processing;
 mod screenshot;
 
@@ -13,12 +16,6 @@ struct Args {
 async fn main() {
     let args = Args::parse();
     println!("Message: {}", args.task);
-    let img = screenshot::capture();
-    let b64 = image_processing::encode_to_base64(img);
 
-    print!("Base64 length: {}", b64.len());
-
-    let response = api_client::send_screenshot(b64, args.task).await;
-
-    println!("Gemini says: {}", response);
+    agent::run(args.task, 10).await;
 }

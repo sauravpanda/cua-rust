@@ -28,7 +28,7 @@ pub fn parse_action(response: &str) -> Option<Action> {
                 }
                 "done" => {
                     let text = parts[2..].join(" ");
-                    return Some(Action::Done { text });
+                    return Some(Action::Done { message: text });
                 }
                 _ => return None,
             }

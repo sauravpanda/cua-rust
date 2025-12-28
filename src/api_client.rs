@@ -52,8 +52,29 @@ struct PartResponse {
 }
 
 pub async fn send_screenshot(based64_img: String, task: String) -> String {
+    let prompt = format!(
+        r#"You are a computer control agent. You look at screenshots and decide what action to take.
+
+          TASK: {}
+
+          Look at the screen and respond with exactly ONE action in this format:
+          ACTION: click <x> <y>
+          ACTION: type <text>
+          ACTION: scroll <up|down> <pixels>
+          ACTION: done <message>
+
+          Rules:
+          - Only respond with ONE action line
+          - Use exact pixel coordinates for clicks
+          - If the task is complete, use ACTION: done
+          - Be precise with coordinates
+
+          What is your next action?"#,
+        task
+    );
+
     let text_part = Part {
-        text: Some(task),
+        text: Some(prompt),
         inline_data: None,
     };
 
