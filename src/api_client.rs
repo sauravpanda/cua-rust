@@ -51,11 +51,40 @@ struct PartResponse {
     text: String,
 }
 
-pub async fn send_screenshot(based64_img: String, task: String) -> String {
+pub async fn send_screenshot(
+    based64_img: String,
+    task: String,
+    history: &[String],
+    width: u32,
+    height: u32,
+) -> String {
+    let history_text = if history.is_empty() {
+        "This is the first step".to_string()
+    } else {
+        history.join("\n")
+    };
+
     let prompt = format!(
         r#"You are a computer control agent. You look at screenshots and decide what action to take. Once the task is done, return the done output.
 
           TASK: {}
+
+          IMAGE SIZE: {}x{} pixels. Coordinates start at (0,0) in the TOP-LEFT corner.
+
+          Previous ACTIONS:
+          {}
+
+          First, think through these steps:
+           1. EVALUATION: Did the previous action succeed? What changed on screen?
+           2. MEMORY: What have I learned? What state is the application in?
+           3. NEXT_GOAL: What should I do next to complete the task?
+           4. ACTION: What specific action should I take?
+
+           Then respond in this EXACT format:
+           EVALUATION: <your assessment of previous action, or "First step" if no previous action>
+           MEMORY: <key observations about current screen state>
+           NEXT_GOAL: <what you're trying to achieve next>
+           ACTION: <one of: click X Y | type TEXT | scroll up/down PIXELS | done MESSAGE>
 
           Look at the screen and respond with exactly ONE action in this format:
           ACTION: click <x> <y>
@@ -64,13 +93,13 @@ pub async fn send_screenshot(based64_img: String, task: String) -> String {
           ACTION: done <message>
 
           Rules:
-          - Only respond with ONE action line
-          - Use exact pixel coordinates for clicks
-          - If the task is complete, use ACTION: done
+          - If the task is complete, use ACTION: done <success message>
+          - If you see the result of your previous action worked, move to the next step or finish
+          - Do NOT repeat the same click if the menu is already open
           - Be precise with coordinates
 
-          What is your next action?"#,
-        task
+          Respond now:"#,
+        task, width, height, history_text
     );
 
     let text_part = Part {

@@ -33,10 +33,9 @@ pub fn encode_to_base64(
     img: RgbaImage,
     target_width: u32,
     target_height: u32,
-) -> (String, u32, u32) {
+) -> (String, RgbaImage) {
     let orig_width = img.width();
     let orig_height = img.height();
-    println!("Original Image size: {}, {}", orig_width, orig_height);
     let dynamic_img = image::DynamicImage::ImageRgba8(img);
     let resized = dynamic_img.resize(
         target_width,
@@ -51,5 +50,5 @@ pub fn encode_to_base64(
 
     let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
 
-    return (b64, orig_width, orig_height);
+    return (b64, resized.to_rgba8());
 }

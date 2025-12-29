@@ -15,17 +15,23 @@ pub async fn run(task: String, max_steps: u32) {
     let debug_dir = format!("debug_{}", timestamp);
     fs::create_dir_all(&debug_dir).unwrap();
     print!("Debug folder: {}", debug_dir);
+
+    // Track action History
+    let mut history: Vec<String> = Vec::new();
+
     for step in 1..=max_steps {
         println!("\n--- Step {} ---", step);
 
         let (img, logical_width, logical_height) = screenshot::capture();
         // Keep a copy of the original image for debugging
-        let debug_img = img.clone();
-        let (b64, _, _) = image_processing::encode_to_base64(img, logical_width, logical_height);
+        let (b64, resized_img) =
+            image_processing::encode_to_base64(img, logical_width, logical_height);
 
-        let response = api_client::send_screenshot(b64, task.clone()).await;
+        let response =
+            api_client::send_screenshot(b64, task.clone(), &history, logical_width, logical_height)
+                .await;
         println!("Gemini says: {}", response);
-
+        history.push(format!("Step {}: {}", step, response.trim()));
         let debug_path = format!("{}/step_{}.png", debug_dir, step);
 
         let action = actions::parse_action(&response).unwrap();
@@ -39,7 +45,7 @@ pub async fn run(task: String, max_steps: u32) {
             _ => (None, None),
         };
 
-        image_processing::save_debug_image(&debug_img, &debug_path, click_x, click_y);
+        image_processing::save_debug_image(&resized_img, &debug_path, click_x, click_y);
 
         executor::execute(action);
 
