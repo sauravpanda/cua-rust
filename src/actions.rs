@@ -1,3 +1,4 @@
+#[derive(Debug)]
 pub enum Action {
     Click { x: i32, y: i32 },
     Type { text: String },
@@ -7,7 +8,7 @@ pub enum Action {
 
 pub fn parse_action(response: &str) -> Option<Action> {
     for line in response.lines() {
-        let lin = line.trim();
+        let line = line.trim();
         if line.starts_with("ACTION:") {
             println!("Found Actions: {}", line);
             let parts: Vec<&str> = line.split_whitespace().collect();

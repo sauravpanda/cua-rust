@@ -6,7 +6,7 @@ use crate::screenshot;
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub async fn run(task: String, max_steps: u32) {
+pub async fn run(task: String, max_steps: u32, delay: u64, verbose: bool, dry_run: bool) {
     println!("Starting agent with task: {}", task);
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -30,7 +30,9 @@ pub async fn run(task: String, max_steps: u32) {
         let response =
             api_client::send_screenshot(b64, task.clone(), &history, logical_width, logical_height)
                 .await;
-        println!("Gemini says: {}", response);
+        if verbose {
+            println!("DEBUG: Full Response: {}", response);
+        }
         history.push(format!("Step {}: {}", step, response.trim()));
         let debug_path = format!("{}/step_{}.png", debug_dir, step);
 
@@ -47,9 +49,13 @@ pub async fn run(task: String, max_steps: u32) {
 
         image_processing::save_debug_image(&resized_img, &debug_path, click_x, click_y);
 
-        executor::execute(action);
+        if !dry_run {
+            executor::execute(action);
+        } else {
+            println!("[DRY RUN] Would execute: {:?}", action);
+        }
 
-        std::thread::sleep(std::time::Duration::from_millis(5000));
+        std::thread::sleep(std::time::Duration::from_millis(delay));
     }
 
     println!("Agent finished (max steps reached)");
