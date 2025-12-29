@@ -22,21 +22,45 @@ pub async fn run(task: String, max_steps: u32, delay: u64, verbose: bool, dry_ru
     for step in 1..=max_steps {
         println!("\n--- Step {} ---", step);
 
-        let (img, logical_width, logical_height) = screenshot::capture();
+        let (img, logical_width, logical_height) = match screenshot::capture() {
+            Ok(result) => result,
+            Err(e) => {
+                println!("Error capturing screenshot: {}", e);
+                break;
+            }
+        };
         // Keep a copy of the original image for debugging
         let (b64, resized_img) =
             image_processing::encode_to_base64(img, logical_width, logical_height);
 
-        let response =
-            api_client::send_screenshot(b64, task.clone(), &history, logical_width, logical_height)
-                .await;
+        let response = match api_client::send_screenshot(
+            b64,
+            task.clone(),
+            &history,
+            logical_width,
+            logical_height,
+        )
+        .await
+        {
+            Ok(result) => result,
+            Err(e) => {
+                println!("Api Error: {}", e);
+                break;
+            }
+        };
         if verbose {
             println!("DEBUG: Full Response: {}", response);
         }
         history.push(format!("Step {}: {}", step, response.trim()));
         let debug_path = format!("{}/step_{}.png", debug_dir, step);
 
-        let action = actions::parse_action(&response).unwrap();
+        let action = match actions::parse_action(&response) {
+            Some(a) => a,
+            None => {
+                println!("Failed to parse action from response");
+                continue;
+            }
+        };
 
         if matches!(action, actions::Action::Done { .. }) {
             break;

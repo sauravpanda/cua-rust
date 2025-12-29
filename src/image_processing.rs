@@ -34,8 +34,6 @@ pub fn encode_to_base64(
     target_width: u32,
     target_height: u32,
 ) -> (String, RgbaImage) {
-    let orig_width = img.width();
-    let orig_height = img.height();
     let dynamic_img = image::DynamicImage::ImageRgba8(img);
     let resized = dynamic_img.resize(
         target_width,

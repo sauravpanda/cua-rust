@@ -1,3 +1,4 @@
+use crate::error::CuaError;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
@@ -57,7 +58,7 @@ pub async fn send_screenshot(
     history: &[String],
     width: u32,
     height: u32,
-) -> String {
+) -> Result<String, CuaError> {
     let history_text = if history.is_empty() {
         "This is the first step".to_string()
     } else {
@@ -121,7 +122,7 @@ pub async fn send_screenshot(
         }],
     };
 
-    let api_key = std::env::var("GEMINI_API_KEY").unwrap();
+    let api_key = std::env::var("GEMINI_API_KEY").map_err(|_| CuaError::MissingApiKey)?;
 
     let url = format!(
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={}",
@@ -130,13 +131,21 @@ pub async fn send_screenshot(
 
     // Send post request
     let client = reqwest::Client::new();
-    let response = client.post(&url).json(&request).send().await.unwrap();
+    let response = client
+        .post(&url)
+        .json(&request)
+        .send()
+        .await
+        .map_err(|e| CuaError::ApiError(e.to_string()))?;
 
-    let body: Response = response.json().await.unwrap();
+    let body: Response = response
+        .json()
+        .await
+        .map_err(|e| CuaError::ParseError(e.to_string()))?;
     println!(
         "Response: {}",
         body.candidates[0].content.parts[0].text.clone()
     );
 
-    body.candidates[0].content.parts[0].text.clone()
+    Ok(body.candidates[0].content.parts[0].text.clone())
 }

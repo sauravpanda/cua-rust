@@ -15,8 +15,8 @@ pub fn parse_action(response: &str) -> Option<Action> {
 
             match parts[1] {
                 "click" => {
-                    let x: i32 = parts[2].parse().unwrap();
-                    let y: i32 = parts[3].parse().unwrap();
+                    let x: i32 = parts[2].parse().ok()?;
+                    let y: i32 = parts[3].parse().ok()?;
                     return Some(Action::Click { x, y });
                 }
                 "type" => {

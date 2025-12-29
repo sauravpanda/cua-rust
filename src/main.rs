@@ -2,10 +2,10 @@ use clap::Parser;
 mod actions;
 mod agent;
 mod api_client;
+mod error;
 mod executor;
 mod image_processing;
 mod screenshot;
-
 #[derive(Parser)]
 struct Args {
     #[arg(long)]
